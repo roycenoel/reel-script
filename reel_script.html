@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GridDraft Reel Script</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background: #ffffff; /* Light theme match */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #111111;
+            overflow: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+        
+        /* Background Effects */
+        .liquid-bg { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4; }
+        /* Matching main.css blob colors */
+        .blob-1 { top: -10%; left: -10%; width: 500px; height: 500px; background: #c7d2fe; animation: float 10s infinite; }
+        .blob-2 { bottom: -10%; right: -10%; width: 400px; height: 400px; background: #fbcfe8; animation: float 12s infinite reverse; }
+        @keyframes float { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(30px, 20px); } }
+
+        /* Animated Grid & Particles */
+        .grid-bg-anim {
+            position: absolute; inset: -50%; width: 200%; height: 200%;
+            background-image: 
+                linear-gradient(rgba(99, 102, 241, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            transform: perspective(500px) rotateX(60deg);
+            animation: grid-move 20s linear infinite;
+            z-index: -2;
+            pointer-events: none;
+        }
+        @keyframes grid-move { 0% { background-position: 0 0; } 100% { background-position: 0 40px; } }
+
+        .particle {
+            position: absolute; width: 4px; height: 4px; background: #6366f1; border-radius: 50%;
+            animation: rise var(--d) linear infinite; bottom: -10px; left: var(--x); opacity: 0;
+        }
+        @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 50% { opacity: 0.5; } 100% { transform: translateY(-600px); opacity: 0; } }
+
+        /* 9:16 Aspect Ratio Container for Reels */
+        #reel-container {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scene {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            padding: 40px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .scene.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        h1 {
+            font-size: 3rem;
+            line-height: 1.1;
+            margin: 0 0 20px 0;
+            background: linear-gradient(135deg, #111111 0%, #475569 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            /* text-shadow removed for clean light theme */
+        }
+        p {
+            font-size: 1.5rem;
+            color: #71717a;
+            margin: 0;
+            font-weight: 700;
+        }
+        .sub-text {
+            font-size: 1.2rem;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+        .highlight { color: #6366f1; }
+
+        /* Progress Bar */
+        #progress {
+            position: absolute; top: 0; left: 0;
+            height: 6px; background: linear-gradient(90deg, #6366f1, #ec4899); width: 0%; z-index: 100;
+        }
+
+        /* Visual Elements */
+        .grid-mock {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+            width: 200px; height: 200px; margin-top: 30px;
+        }
+        .grid-cell {
+            background: #f1f5f9; border-radius: 8px;
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s;
+        }
+        .grid-cell.active {
+            background: #6366f1; border-color: #818cf8;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        /* AI UI Mock */
+        .ai-bar {
+            display: flex; align-items: center; gap: 8px;
+            background: white; padding: 12px; border-radius: 12px;
+            border: 1px solid #e2e8f0; width: 80%; margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            justify-content: space-between;
+        }
+        .ai-text-area {
+            font-size: 12px; color: #334155; font-weight: 600;
+            display: flex; align-items: center;
+        }
+        .cursor-blink {
+            width: 2px; height: 14px; background: #6366f1; margin-left: 2px; animation: blink 0.8s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+        .ai-btn { width: 24px; height: 24px; background: linear-gradient(135deg, #6366f1, #ec4899); border-radius: 6px; transition: transform 0.2s; }
+
+        /* Code Mock */
+        .code-block {
+            font-family: monospace; text-align: left; font-size: 12px; color: #a5b4fc;
+            background: #0f172a; padding: 20px; border-radius: 12px; border: 1px solid #334155;
+            width: 80%; margin-top: 20px; opacity: 0; transform: translateY(20px); transition: all 0.5s;
+        }
+        .code-line { height: 8px; background: rgba(255,255,255,0.1); margin-bottom: 8px; border-radius: 4px; width: 0; transition: width 0.5s; }
+
+        /* Prompt Card */
+        .prompt-card {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border: 1px solid #334155; padding: 20px; border-radius: 16px;
+            width: 80%; margin-top: 20px; text-align: left;
+        }
+        .prompt-text { font-family: 'Inter', sans-serif; font-size: 14px; color: #94a3b8; line-height: 1.4; }
+
+        /* Live Badge */
+        .live-badge {
+            margin-top: 20px; padding: 8px 16px; background: #fee2e2; color: #ef4444;
+            border-radius: 20px; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;
+        }
+        .live-badge::before { content: ''; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; }
+
+        /* Cloud Save Mock */
+        .cloud-icon {
+            width: 80px; height: 80px; 
+            background: #e0e7ff; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #6366f1; margin-top: 30px;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.2);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: scale(0.5); opacity: 0;
+        }
+        .cloud-icon.active { transform: scale(1); opacity: 1; }
+        .cloud-check { opacity: 0; transition: 0.3s; position: absolute; }
+        .cloud-icon.saved { background: #dcfce7; color: #16a34a; transform: scale(1.1); }
+        .cloud-icon.saved .cloud-check { opacity: 1; }
+        .cloud-icon.saved .cloud-svg { opacity: 0; }
+
+        /* Domain Animation */
+        .domain-wrapper {
+            display: flex; justify-content: center;
+            font-size: 2.2rem; font-weight: 900; line-height: 1.1;
+            margin-bottom: 20px;
+            white-space: nowrap;
+        }
+        .d-char {
+            display: inline-block;
+            background: linear-gradient(135deg, #111111 0%, #475569 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            opacity: 0; transform: translateY(60px) scale(0.5) rotate(15deg);
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition-delay: calc(var(--i) * 0.06s);
+        }
+        .scene.active .d-char { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+        .scene.active .domain-wrapper { animation: scale-impact 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 1.0s; }
+        @keyframes scale-impact { 0% { transform: scale(1); } 100% { transform: scale(1.5); } }
+
+        /* Presets Mock */
+        .preset-stack { position: relative; width: 180px; height: 60px; margin-top: 40px; }
+        .preset-card {
+            position: absolute; top: 0; left: 0; width: 100%; height: 80px;
+            background: white; border: 1px solid #e2e8f0; border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700; color: #64748b;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: center center; opacity: 0;
+        }
+        .preset-stack.active .preset-card:nth-child(1) { transform: translateY(0) rotate(-3deg); opacity: 1; z-index: 3; }
+        .preset-stack.active .preset-card:nth-child(2) { transform: translateY(-25px) scale(0.95) rotate(2deg); opacity: 0.8; z-index: 2; }
+        .preset-stack.active .preset-card:nth-child(3) { transform: translateY(-50px) scale(0.9) rotate(-1deg); opacity: 0.6; z-index: 1; }
+
+        /* Prompt Mock */
+        .prompt-doc {
+            width: 140px; height: 160px; background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-top: 30px;
+            transform: translateY(20px); opacity: 0; transition: all 0.5s;
+        }
+        .prompt-line { height: 6px; background: #f1f5f9; border-radius: 3px; width: 100%; transition: width 0.5s; }
+
+    </style>
+</head>
+<body>
+
+    <div class="liquid-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+    
+    <div class="grid-bg-anim"></div>
+    <div class="particle" style="--x: 20%; --d: 8s"></div>
+    <div class="particle" style="--x: 50%; --d: 12s"></div>
+    <div class="particle" style="--x: 80%; --d: 6s"></div>
+    <div class="particle" style="--x: 30%; --d: 15s"></div>
+    <div class="particle" style="--x: 70%; --d: 9s"></div>
+
+    <div id="reel-container">
+        <div id="progress"></div>
+
+        <!-- 1. Intro -->
+        <div class="scene active" id="s1">
+            <p>Hi, I'm</p>
+            <h1>Royce</h1>
+        </div>
+
+        <!-- 2. Build -->
+        <div class="scene" id="s2">
+            <p>And i built...</p>
+        </div>
+
+        <!-- 3. Product Name -->
+        <div class="scene" id="s3">
+            <div class="domain-wrapper">
+                <span class="d-char" style="--i:1">G</span>
+                <span class="d-char" style="--i:2">r</span>
+                <span class="d-char" style="--i:3">i</span>
+                <span class="d-char" style="--i:4">d</span>
+                <span class="d-char" style="--i:5">D</span>
+                <span class="d-char" style="--i:6">r</span>
+                <span class="d-char" style="--i:7">a</span>
+                <span class="d-char" style="--i:8">f</span>
+                <span class="d-char" style="--i:9">t</span>
+                <span class="d-char" style="--i:10; color: #6366f1; -webkit-text-fill-color: #6366f1;">.</span>
+                <span class="d-char" style="--i:11">p</span>
+                <span class="d-char" style="--i:12">r</span>
+                <span class="d-char" style="--i:13">o</span>
+            </div>
+        </div>
+
+        <!-- 4. Description -->
+        <div class="scene" id="s4">
+            <p>The Ultimate</p>
+            <h1 style="font-size: 2.5rem;">AI Web Layout<br>Builder</h1>
+            <div class="sub-text">Design at the speed of thought</div>
+        </div>
+
+        <!-- 5. Feature: Draw -->
+        <div class="scene" id="s5">
+            <p>Draw grids <span class="highlight">visually</span></p>
+            <div class="sub-text">Intuitive Drag & Drop Interface</div>
+            <div class="grid-mock">
+                <div class="grid-cell" id="c1"></div>
+                <div class="grid-cell" id="c2"></div>
+                <div class="grid-cell" id="c3" style="grid-column: span 2;"></div>
+            </div>
+        </div>
+
+        <!-- 6. Feature: AI Gen -->
+        <div class="scene" id="s6">
+            <p>Or generate with</p>
+            <h1>Gemini AI</h1>
+            <div class="sub-text">Turn text into layouts instantly</div>
+            <div class="ai-bar">
+                <div class="ai-text-area"><span id="ai-typed-text"></span><div class="cursor-blink"></div></div>
+                <div class="ai-btn" id="ai-btn-trigger"></div>
+            </div>
+        </div>
+
+        <!-- Feature: Presets -->
+        <div class="scene" id="s_presets">
+            <p>Start fast with</p>
+            <h1>Smart Presets</h1>
+            <div class="sub-text">Landing Pages, Dashboards & more</div>
+            <div class="preset-stack" id="preset-anim">
+                <div class="preset-card">Landing Page</div>
+                <div class="preset-card">Dashboard</div>
+                <div class="preset-card">Portfolio</div>
+            </div>
+        </div>
+
+        <!-- Feature: Cloud Save -->
+        <div class="scene" id="s_cloud">
+            <p>Save projects to</p>
+            <h1>The Cloud</h1>
+            <div class="sub-text">Sync across all your devices</div>
+            <div class="cloud-icon" id="cloud-anim">
+                <svg class="cloud-svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+                <svg class="cloud-check" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+        </div>
+
+        <!-- 8. Feature: Live Preview -->
+        <div class="scene" id="s_live">
+            <p>Real-time</p>
+            <h1>Live Preview</h1>
+            <div class="sub-text">See changes as you build</div>
+            <div class="live-badge">Live Mode</div>
+        </div>
+
+        <!-- 9. Feature: Export -->
+        <div class="scene" id="s7">
+            <p>Export clean</p>
+            <h1>HTML & CSS</h1>
+            <div class="sub-text">Production-ready code</div>
+            <div class="code-block" id="code-mock">
+                <div class="code-line" style="width: 40%"></div>
+                <div class="code-line" style="width: 80%"></div>
+                <div class="code-line" style="width: 60%"></div>
+            </div>
+        </div>
+
+        <!-- Feature: Prompt Export -->
+        <div class="scene" id="s_prompt">
+            <p>Generate detailed</p>
+            <h1>AI Prompts</h1>
+            <div class="sub-text">For GPT-4 & Claude</div>
+            <div class="prompt-doc" id="prompt-anim">
+                <div class="prompt-line" style="width: 80%"></div>
+                <div class="prompt-line" style="width: 100%"></div>
+                <div class="prompt-line" style="width: 90%"></div>
+                <div class="prompt-line" style="width: 60%"></div>
+            </div>
+        </div>
+
+        <!-- 10. CTA -->
+        <div class="scene" id="s9">
+            <p>Try it free at</p>
+            <h1 style="font-size: 2.5rem;">griddraft.pro</h1>
+            <div style="margin-top: 20px; padding: 10px 24px; background: linear-gradient(90deg, #6366f1, #ec4899); border-radius: 30px; font-size: 1rem; font-weight: 700; box-shadow: 0 10px 20px rgba(99, 102, 241, 0.4);">Link in Bio 🔗</div>
+        </div>
+    </div>
+
+    <script>
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        
+        async function playReel() {
+            const timeline = [
+                { id: 's1', time: 1500 }, // Hi I'm Royce
+                { id: 's2', time: 1000 }, // Introducing
+                { id: 's3', time: 2000 }, // GridDraft.pro
+                { id: 's4', time: 2000 }, // AI Builder
+                { id: 's5', time: 2500, fn: animGrid }, // Draw Demo
+                { id: 's6', time: 3000, fn: animAI }, // AI Gen
+                { id: 's_presets', time: 2000, fn: animPresets }, // Presets
+                { id: 's_cloud', time: 2000, fn: animCloud }, // Cloud Save
+                { id: 's_live', time: 1500 }, // Live
+                { id: 's7', time: 2000, fn: animCode }, // Export
+                { id: 's_prompt', time: 2000, fn: animPrompt }, // Prompt
+                { id: 's9', time: 4000 }  // CTA
+            ];
+
+            // Initial delay to let browser render
+            await wait(100);
+
+            // Reset
+            document.querySelectorAll('.grid-cell').forEach(c => c.classList.remove('active'));
+            if(document.getElementById('ai-typed-text')) document.getElementById('ai-typed-text').innerText = '';
+            if(document.getElementById('code-mock')) document.getElementById('code-mock').style.opacity = '0';
+            if(document.getElementById('cloud-anim')) document.getElementById('cloud-anim').classList.remove('active', 'saved');
+            if(document.getElementById('preset-anim')) document.getElementById('preset-anim').classList.remove('active');
+            if(document.getElementById('prompt-anim')) document.getElementById('prompt-anim').style.opacity = '0';
+            
+            // Play
+            for (let step of timeline) {
+                document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+                const el = document.getElementById(step.id);
+                if (el) el.classList.add('active');
+                if(step.fn) step.fn();
+                
+                // Animate progress bar
+                const bar = document.getElementById('progress');
+                bar.style.transition = 'none';
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.transition = `width ${step.time}ms linear`;
+                    bar.style.width = '100%';
+                }, 10);
+
+                await wait(step.time);
+            }
+        }
+
+        async function animGrid() {
+            await wait(300);
+            document.getElementById('c1').classList.add('active');
+            await wait(200);
+            document.getElementById('c2').classList.add('active');
+            await wait(200);
+            document.getElementById('c3').classList.add('active');
+        }
+
+        async function animAI() {
+            await wait(300);
+            const text = "Modern Portfolio...";
+            const el = document.getElementById('ai-typed-text');
+            for(let i=0; i<=text.length; i++) {
+                el.innerText = text.substring(0, i);
+                await wait(50);
+            }
+            await wait(100);
+            document.getElementById('ai-btn-trigger').style.transform = 'scale(0.8)';
+            await wait(100);
+            document.getElementById('ai-btn-trigger').style.transform = 'scale(1)';
+        }
+
+        async function animPresets() {
+            await wait(100);
+            document.getElementById('preset-anim').classList.add('active');
+        }
+
+        async function animCloud() {
+            await wait(100);
+            document.getElementById('cloud-anim').classList.add('active');
+            await wait(500);
+            document.getElementById('cloud-anim').classList.add('saved');
+        }
+
+        async function animCode() {
+            await wait(100);
+            document.getElementById('code-mock').style.opacity = '1';
+            document.getElementById('code-mock').style.transform = 'translateY(0)';
+            document.querySelectorAll('.code-line').forEach(l => l.style.width = l.style.width);
+        }
+
+        async function animPrompt() {
+            await wait(100);
+            document.getElementById('prompt-anim').style.opacity = '1';
+            document.getElementById('prompt-anim').style.transform = 'translateY(0)';
+        }
+
+        // Auto-play
+        setTimeout(playReel, 500);
+    </script>
+</body>
+</html>
